@@ -1,7 +1,5 @@
 # Lidwink Drop
 
-> Drop comes from Veylit, and the measurements and device tests on this page were done there.
-
 AirDrop-style sending from a Mac to Windows PCs and Android phones, with **nothing to install on them**. Sections 1 to 8 are about Windows; [section 9](#9-android-phones) covers Android.
 
 Lidwink speaks Windows' own *Nearby sharing* protocol, so the PC shows its normal "Accept / Decline" notification and saves to Downloads.

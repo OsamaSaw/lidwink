@@ -209,8 +209,7 @@ If Lidwink makes you smile, a ⭐ helps other people find it.
 
 ## Credits
 
-Lidwink is built on [Veylit](https://github.com/code-savan/veylit) by its contributors, and grew from there. Thank you.
 Now Playing uses [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter), and Nearby speaks the
-[KDE Connect](https://kdeconnect.kde.org) protocol, though KDE isn't involved in this project. All notices are in [docs/NOTICE.md](docs/NOTICE.md).
+[KDE Connect](https://kdeconnect.kde.org) protocol, though KDE isn't involved in this project. Their notices are in [docs/NOTICE.md](docs/NOTICE.md).
 
 [MIT licence](LICENSE).
