@@ -1,0 +1,517 @@
+// Lidwink models. Each area of the app owns a small @Observable model, so a
+// view re-renders only when a value it actually reads changes.
+
+import AppKit
+import SwiftUI
+import Observation
+
+// MARK: - Preferences
+
+/// The app's name wherever people read it. Info.plist, scripts/build.sh and the timer intent in Activities.swift
+/// need it written out, so change it there too. Saved data and the app's ID don't follow it, on purpose.
+let appName = "Lidwink"
+
+enum P {
+    static let defaults = UserDefaults.standard
+    static func bool(_ k: String, _ d: Bool) -> Bool { defaults.object(forKey: k) == nil ? d : defaults.bool(forKey: k) }
+    static func double(_ k: String, _ d: Double) -> Double { defaults.object(forKey: k) == nil ? d : defaults.double(forKey: k) }
+    static func set(_ v: Any?, _ k: String) { defaults.set(v, forKey: k) }
+    /// Settings, files and permissions all hang off this.
+    static let bundleID = "dev.lidwink.mac"
+    static var hoverExpand: Bool { openMode == .rest }
+    static var hudVolume: Bool { bool("hudVolume", true) }
+    static var hudBrightness: Bool { bool("hudBrightness", true) }
+    static var hudBattery: Bool { bool("hudBattery", true) }
+    static var gestures: Bool { bool("gestures", true) }
+    static var showCalendar: Bool { bool("showCalendar", true) }
+    static var idleMeeting: Bool { bool("idleMeeting", true) }
+    static var trackPeek: Bool { bool("trackPeek", true) }
+    static var idleClock: Bool { bool("idleClock", false) }
+    static var launchAtLogin: Bool { bool("launchAtLogin", false) }
+    static var lockCard: Bool { bool("lockCards", true) }
+    static var lockTitles: Bool { bool("lockTitles", true) }
+    static var haptics: Bool { bool("haptics", true) }
+    static var alwaysVisible: Bool { bool("alwaysVisible", false) }
+    static var preferredDisplay: String { defaults.string(forKey: "preferredDisplay") ?? "automatic" }
+    static var style: IslandStyle { IslandStyle(rawValue: defaults.string(forKey: "islandStyle") ?? "") ?? .notch }
+    static var compactIsland: Bool { bool("compactIsland", false) }
+    static var bluetooth: Bool { bool("bluetoothCards", true) }
+    static var clipboard: Bool { bool("clipboardHistory", true) }
+    static var autoPrivacyShare: Bool { bool("autoPrivacyShare", true) }
+    static var autoPrivacyCamera: Bool { bool("autoPrivacyCamera", false) }
+    static var autoPrivacyMirror: Bool { bool("autoPrivacyMirror", true) }
+    static var iphoneActivities: Bool { bool("iphoneActivities", true) }
+}
+
+// MARK: - Island
+
+/// How the island is drawn.
+enum IslandStyle: String, CaseIterable, Identifiable {
+    /// Pure black, flush with the top and flared like the hardware notch.
+    case notch
+    /// Black at rest; opens into a Liquid Glass card.
+    case glass
+    /// A floating capsule just below the top edge, glass throughout.
+    case floating
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .notch: return "Notch"
+        case .glass: return "Liquid Glass"
+        case .floating: return "Floating"
+        }
+    }
+    var detail: String {
+        switch self {
+        case .notch: return "Black and flush, like the camera housing."
+        case .glass: return "Black at rest, glass when open."
+        case .floating: return "A glass capsule that hovers below the edge."
+        }
+    }
+}
+
+enum IslandTab: String, CaseIterable, Identifiable {
+    case media, clips, link, today, focus, spaces, shelf, drop, recent, devices, help
+    var id: String { rawValue }
+    /// The ones that live in the tab bar, and can be moved or hidden.
+    static let movable = allCases.filter { $0 != .devices && $0 != .help }
+    /// Shows what you copied, planned or did, so Privacy covers it.
+    var isPrivate: Bool { [.clips, .today, .recent, .spaces].contains(self) }
+    /// Tabs shown in the tab bar. Devices opens from the battery button, help from the ?.
+    static var bar: [IslandTab] {
+        let on = TabOrder.arrange(P.tabOrder).filter(\.switchedOn), hidden = P.hiddenTabs
+        let shown = on.filter { !hidden.contains($0.rawValue) }
+        return shown.isEmpty ? Array(on.prefix(1)) : shown
+    }
+    /// Some tabs belong to a feature with its own switch.
+    var switchedOn: Bool {
+        switch self {
+        case .clips: return P.clipboard
+        case .spaces: return P.spaces
+        case .drop: return P.drop
+        case .recent: return P.undo
+        case .devices, .help: return false
+        default: return true
+        }
+    }
+    var title: String {
+        switch self {
+        case .media: return "Now Playing"
+        case .clips: return "Clipboard"
+        case .link: return "Nearby"
+        case .today: return "Today"
+        case .focus: return "Focus"
+        case .spaces: return "Desktops"
+        case .shelf: return "Shelf"
+        case .drop: return "Drop"
+        case .recent: return "Undo"
+        case .devices: return "Devices"
+        case .help: return "Shortcuts"
+        }
+    }
+    var symbol: String {
+        switch self {
+        case .media: return "play.fill"
+        case .clips: return "doc.on.clipboard.fill"
+        case .link: return "laptopcomputer.and.iphone"
+        case .today: return "calendar"
+        case .focus: return "timer"
+        case .spaces: return "square.grid.2x2.fill"
+        case .shelf: return "tray.full.fill"
+        case .drop: return "paperplane.fill"
+        case .recent: return "arrow.uturn.backward"
+        case .devices: return "headphones"
+        case .help: return "questionmark"
+        }
+    }
+}
+
+enum IslandMode: Equatable { case compact, peek, expanded }
+enum HUDKind: Equatable { case volume, brightness, battery }
+enum PeekKind: Equatable { case track, shelf, device, privacy, activity, drop, link }
+enum CompactKind: Equatable { case idle, privacy, alarm, hud, drop, activity, timer, media, meeting, task, shelf }
+enum DragZone: Hashable { case shelf, drop, link(String) }
+
+struct IslandGeometry: Equatable {
+    var hasNotch = false
+    var notchWidth: CGFloat = 0
+    var barHeight: CGFloat = 24
+    /// Width of the "body" between the flares: the hardware notch, or a
+    /// virtual notch of the same proportions on Macs without one.
+    var baseWidth: CGFloat { hasNotch ? notchWidth : 180 }
+}
+
+/// Spacing scale (points). Everything in the island sits on this grid.
+enum Space {
+    static let xs: CGFloat = 4
+    static let s: CGFloat = 8
+    static let m: CGFloat = 12
+    static let l: CGFloat = 16
+    static let xl: CGFloat = 20
+    static let cardTop: CGFloat = 10    // gap between the tab bar and the card
+}
+
+@MainActor @Observable
+final class IslandModel {
+    static let shared = IslandModel()
+
+    var mode: IslandMode = .compact
+    var pinned = false
+    var tab: IslandTab = P.lastTab { didSet { if tab != oldValue, IslandTab.movable.contains(tab) { P.set(tab.rawValue, "lastTab") } } }
+    /// The tab bar, left to right. Kept here so the island redraws when Settings changes it.
+    private(set) var tabs = IslandTab.bar
+    func refreshTabs() {
+        let new = IslandTab.bar
+        guard new != tabs else { return }
+        withAnimation(Motion.pick(Motion.morph)) { tabs = new; if IslandTab.movable.contains(tab), !new.contains(tab) { tab = new[0] } }
+    }
+    var hovering = false
+    var geometry = IslandGeometry()
+    /// How the classic island is drawn. The other themes bring their own surface and always sit flush with the notch.
+    private var material: IslandStyle = P.style
+    var style: IslandStyle {
+        get { theme == .classic ? material : .notch }
+        set { material = newValue }
+    }
+    private(set) var theme: IslandTheme = P.theme
+    /// The tab shown on its full classic page although the theme has a design of its own for it.
+    private(set) var full: IslandTab?
+    /// The open island is the theme's own, not a classic page on its background.
+    var native: Bool {
+        theme.draws(tab) && full != tab && !Activities.shared.privacy && !(dropTargeted && DropZones.canSend) && !(tab == .link && LinkModel.shared.wantsAttention)
+    }
+    /// Nothing to show and nobody pointing at it. The notch is black by itself, so nothing is drawn over it.
+    var bare: Bool { geometry.hasNotch && style != .floating && displayMode == .compact && compactKind == .idle && !hovering && !EyesModel.shared.out && !LinkGlow.shared.lit && !dropTargeted }
+    /// The theme's small state is out: the pointer is on the notch.
+    var glancing: Bool { theme != .classic && EyesModel.shared.out && displayMode == .compact && !Activities.shared.privacy }
+    /// The smaller size, for people who find the open island a lot.
+    var compact = P.compactIsland
+    /// Space either side of what's in the open island.
+    var cardInset: CGFloat { compact ? 14 : 20 }
+    /// Six tabs fit. Each one more makes the island one icon wider.
+    private var expandedWidth: CGFloat { (compact ? 432 : 500) + CGFloat(max(0, tabs.count - 6)) * 28 }
+    var hud: HUDKind?
+    var hudValue: Double = 0
+    var hudCharging = false
+    var peek: PeekKind?
+    var dropTargeted = false
+    var dragZone: DragZone = .drop
+    var nudge: CGFloat = 0           // horizontal swipe feedback
+    var tabForward = true
+    @ObservationIgnored var userChoseTab = false
+
+    @ObservationIgnored private var hudWork: DispatchWorkItem?
+    @ObservationIgnored private var peekWork: DispatchWorkItem?
+
+    var flare: CGFloat { style == .floating ? 0 : 7 }
+
+    /// What the island is actually showing. Notices, devices and new songs
+    /// "peek" out of the compact island without being asked.
+    var displayMode: IslandMode {
+        if mode == .expanded { return .expanded }
+        if peek == .privacy { return .peek }
+        if Activities.shared.privacy { return .compact }
+        if peek != nil || LiveCenter.shared.visible != nil { return .peek }
+        return .compact
+    }
+
+    var compactKind: CompactKind {
+        let a = Activities.shared
+        if a.privacy { return .privacy }
+        if LiveCenter.shared.alarmRinging { return .alarm }
+        if hud != nil { return .hud }
+        if DropModel.shared.activeTransfer != nil || DropModel.shared.link != nil { return .drop }
+        if LiveCenter.shared.activities.first != nil { return .activity }
+        if a.hasTimer { return .timer }
+        if MediaModel.shared.active && MediaModel.shared.playing { return .media }
+        if P.idleMeeting && CalendarModel.shared.minutesAway != nil { return .meeting }
+        if a.taskPinned && !a.task.isEmpty { return .task }
+        if !a.files.isEmpty { return .shelf }
+        return .idle
+    }
+
+    func wing(for kind: CompactKind) -> CGFloat {
+        switch kind {
+        case .idle: return 0
+        case .privacy: return geometry.hasNotch ? 30 : 0
+        case .media, .shelf: return 36
+        case .meeting: return 52
+        case .alarm: return 42
+        case .hud: return 60
+        case .timer, .drop: return 58
+        case .activity: return 64
+        case .task: return geometry.hasNotch ? 118 : 36
+        }
+    }
+
+    var expandedContentHeight: CGFloat {
+        if dropTargeted && DropZones.canSend { return 104 }
+        if Activities.shared.privacy && tab.isPrivate { return 92 }
+        switch tab {
+        case .clips: return ClipsCard.height
+        case .link: return LinkCardView.height
+        case .media: return MediaModel.shared.active ? (compact ? 116 : 138) + (SecondPlayer.shared.shown == nil ? 0 : (compact ? 43 : 48)) : 72
+        case .today: return TodayLayout.height
+        case .focus: return Activities.shared.hasTimer ? 104 : 88
+        case .spaces: return SpacesModel.shared.cardHeight
+        case .shelf: return Activities.shared.files.isEmpty ? 100 : 128
+        case .drop: return DropModel.shared.cardHeight
+        case .recent: return RecentCard.height
+        case .devices: return DevicesModel.shared.cardHeight
+        case .help: return Help.height
+        }
+    }
+
+    /// Distance from the top of the screen to the top of the island.
+    var topInset: CGFloat {
+        guard style == .floating else { return 0 }
+        return displayMode == .compact ? 3 : geometry.barHeight + 6
+    }
+
+    /// The compact island without the eyes: what sits beside the notch lines up with this.
+    var restingHeight: CGFloat { style == .floating ? geometry.barHeight - 6 : geometry.barHeight }
+
+    var headerInBar: Bool { !geometry.hasNotch && style != .floating }
+
+    /// From the top of the open island to the bottom of its header.
+    var expandedTop: CGFloat { theme != .classic ? geometry.barHeight : style == .floating ? 44 : (headerInBar ? max(geometry.barHeight, 36) : geometry.barHeight + 36) }
+
+    var targetSize: CGSize {
+        let g = geometry, f = flare
+        switch displayMode {
+        case .compact:
+            let w = g.baseWidth + wing(for: compactKind) * 2
+            if glancing { let s = theme.glance; return CGSize(width: max(w, s.width) + f * 2, height: restingHeight + s.height) }
+            return CGSize(width: w + f * 2, height: restingHeight + (EyesModel.shared.out ? EyesModel.chin : 0))
+        case .peek:
+            let top = style == .floating ? 0 : g.barHeight
+            return CGSize(width: (compact ? max(g.baseWidth + 120, 320) : max(g.baseWidth + 160, 372)) + f * 2, height: top + 60)
+        case .expanded:
+            if native { let s = theme.size(bar: g.barHeight); return CGSize(width: s.width + f * 2, height: s.height) }
+            let top = expandedTop
+            return CGSize(width: expandedWidth + f * 2, height: top + Space.cardTop + expandedContentHeight + (Tips.shared.current == nil ? 0 : Tips.height) + Space.l + 2)
+        }
+    }
+
+    /// What's drawn as the island itself. The cards that peek out under it are extra.
+    var bodySize: CGSize {
+        guard theme == .cards, glancing else { return targetSize }
+        return CGSize(width: targetSize.width, height: restingHeight)
+    }
+
+    var cornerRadius: CGFloat {
+        switch displayMode {
+        case .compact where glancing: return theme.glanceRadius
+        case .expanded where native: return theme.radius
+        case .compact where EyesModel.shared.out: return 16
+        case .compact: return style == .floating ? (geometry.barHeight - 6) / 2 : min(12, geometry.barHeight / 2)
+        case .peek: return style == .floating ? 26 : 24
+        case .expanded: return 32
+        }
+    }
+
+    /// The tab that best matches what's happening right now.
+    var relevantTab: IslandTab {
+        if LiveCenter.shared.alarmRinging || !LiveCenter.shared.activities.isEmpty { return .today }
+        if let start = CalendarModel.shared.start, start.timeIntervalSinceNow < 600, (CalendarModel.shared.end ?? start) > Date() { return .today }
+        if Activities.shared.hasTimer && !MediaModel.shared.playing { return .focus }
+        if MediaModel.shared.playing { return .media }
+        if Activities.shared.hasTimer { return .focus }
+        return tab == .devices || tab == .help ? .media : tab
+    }
+
+    /// The tab to open on.
+    var openingTab: IslandTab {
+        if LiveCenter.shared.alarmRinging { return .today }   // it needs a Stop button
+        switch P.startTab {
+        case .relevant: return relevantTab
+        case .last: return tabs.contains(tab) ? tab : (tabs.contains(P.lastTab) ? P.lastTab : tabs[0])
+        case .first: return tabs[0]
+        }
+    }
+
+    // MARK: transient states
+
+    func showHUD(_ kind: HUDKind, value: Double, charging: Bool = false, seconds: Double = 1.6) {
+        guard mode != .expanded, !Activities.shared.privacy else { return }
+        let animate = hud != kind
+        if animate { withAnimation(Motion.pick(Motion.morph)) { hud = kind } }
+        hudValue = value; hudCharging = charging
+        hudWork?.cancel()
+        let work = DispatchWorkItem { withAnimation(Motion.pick(Motion.shrink)) { IslandModel.shared.hud = nil } }
+        hudWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: work)
+    }
+
+    func showPeek(_ kind: PeekKind, seconds: Double = 3.2) {
+        guard mode != .expanded, !hovering else { return }
+        if kind != .privacy && Activities.shared.privacy { return }
+        withAnimation(Motion.pick(Motion.grow)) { peek = kind }
+        peekWork?.cancel()
+        let work = DispatchWorkItem { withAnimation(Motion.pick(Motion.shrink)) { IslandModel.shared.peek = nil } }
+        peekWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: work)
+    }
+
+    func clearPeek() { peekWork?.cancel(); peek = nil }
+
+    /// The whole classic page for a tab, whatever the theme.
+    func showAll(_ t: IslandTab) {
+        userChoseTab = true
+        withAnimation(Motion.pick(Motion.morph)) { tab = t; full = t }
+    }
+    func themed() { if full != nil { full = nil } }
+
+    /// A tab picked from the row beside the notch.
+    func pick(_ t: IslandTab) {
+        // These show everything on one page, so there a tab means its own full page.
+        if theme.overview { showAll(t); return }
+        select(t)
+        if theme == .ribbon { ThemeState.shared.grown = theme.draws(t) ? t : nil }
+    }
+    /// Back to the page these themes are about.
+    func goHome() {
+        userChoseTab = true
+        withAnimation(Motion.pick(Motion.morph)) {
+            full = nil; ThemeState.shared.over = nil
+            if !theme.draws(tab), let t = tabs.first(where: theme.draws) { tab = t }
+        }
+        if theme == .line { LineModel.shared.refresh(); IslandController.shared?.panel.makeKey() }
+    }
+
+    func setTheme(_ new: IslandTheme) {
+        guard new != theme else { return }
+        P.set(new.rawValue, "islandTheme")
+        withAnimation(Motion.pick(Motion.morph)) {
+            ThemeState.shared.closed(); full = nil; theme = new
+            // Start on something the theme has a design for.
+            if !new.draws(tab), new != .classic, let t = tabs.first(where: new.draws) { tab = t }
+        }
+    }
+
+    func select(_ newTab: IslandTab) {
+        if full != nil { withAnimation(Motion.pick(Motion.morph)) { full = nil } }
+        guard newTab != tab else { return }
+        let all = tabs + [.devices, .help]
+        tabForward = (all.firstIndex(of: newTab) ?? 0) > (all.firstIndex(of: tab) ?? 0)
+        userChoseTab = true
+        withAnimation(Motion.pick(Motion.morph)) { tab = newTab }
+    }
+
+    func setStyle(_ newStyle: IslandStyle) {
+        P.set(newStyle.rawValue, "islandStyle")
+        withAnimation(Motion.pick(Motion.morph)) { style = newStyle }
+    }
+}
+
+// MARK: - Media
+
+@MainActor @Observable
+final class MediaModel {
+    static let shared = MediaModel()
+
+    var active = false
+    var playing = false
+    var title = ""
+    var artist = ""
+    var album = ""
+    var bundleID = ""
+    var appName = "Media"
+    var appIcon: NSImage?
+    var artwork: NSImage?
+    /// Browsers often send their own logo when a page has no picture.
+    var artworkIsIcon = false
+    var accent = Color.white
+    var accentNS = NSColor.white
+    var duration: Double = 0
+    var elapsedBase: Double = 0
+    var stamp = Date()
+    var rate: Double = 0
+    var canSkip = true
+    var supportsSkip15 = false
+    var error: String?
+    var trackKey = ""
+
+    func elapsed(at date: Date = Date()) -> Double {
+        let delta = rate > 0 ? date.timeIntervalSince(stamp) * rate : 0
+        let value = elapsedBase + delta
+        return max(0, duration > 0 ? min(value, duration) : value)
+    }
+
+    func scrub(to seconds: Double) {
+        elapsedBase = seconds; stamp = Date()
+        MediaEngine.shared.seek(to: seconds)
+    }
+
+    func openApp() {
+        if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) {
+            NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+        }
+    }
+
+    var displayTitle: String { title.isEmpty ? "Now Playing" : title }
+    var displayArtist: String { artist.isEmpty ? appName : artist }
+}
+
+// MARK: - System
+
+@MainActor @Observable
+final class SystemModel {
+    static let shared = SystemModel()
+    var volume: Float = 0.5
+    var muted = false
+    var volumeSupported = true
+    var muteSupported = false
+    var deviceName = ""
+    var deviceID: UInt32 = 0
+    var outputs: [AudioOutput] = []
+    var audioError: String?
+    var brightness: Float = 0.8
+    var hasBattery = false
+    var batteryLevel = 100
+    var charging = false
+    var plugged = false
+
+    var batterySymbol: String {
+        if plugged && charging { return "battery.100percent.bolt" }
+        switch batteryLevel {
+        case ..<13: return "battery.0percent"
+        case ..<38: return "battery.25percent"
+        case ..<63: return "battery.50percent"
+        case ..<88: return "battery.75percent"
+        default: return "battery.100percent"
+        }
+    }
+}
+
+// MARK: - Calendar
+
+@MainActor @Observable
+final class CalendarModel {
+    static let shared = CalendarModel()
+    var title: String?
+    var start: Date?
+    var end: Date?
+    var id: String?
+    var location: String?
+    var joinURL: URL?
+    var color = Color.accentColor
+    /// Everything timed today, for the Daylight theme.
+    struct Event: Equatable { var title: String, start: Date, end: Date, location: String?, joinURL: URL? }
+    var today: [Event] = []
+    var calendarName = ""
+    var connected = false
+    var denied = false
+    var status = "Connect Calendar to see what's next."
+    /// Minutes until the next meeting, once it's within half an hour. 0 means it's starting.
+    private(set) var minutesAway: Int?
+
+    static func minutesAway(_ start: Date?, now: Date = Date()) -> Int? {
+        guard let s = start?.timeIntervalSince(now), s > -120, s <= 1800 else { return nil }
+        return max(0, Int((s / 60).rounded(.up)))
+    }
+    func tick() {
+        let m = Self.minutesAway(start)
+        if m != minutesAway { withAnimation(Motion.pick(Motion.morph)) { minutesAway = m } }
+    }
+}

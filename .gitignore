@@ -1,0 +1,11 @@
+# Build output
+build/
+dist/
+*.dmg
+assets/adapter/
+
+
+# macOS
+.DS_Store
+*.dmg.sig
+.env*
