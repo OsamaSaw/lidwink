@@ -38,11 +38,9 @@ struct Caption: View {
     }
 }
 
-struct Scene: View {
+struct MenuBar: View {
     var body: some View {
-        let s = Stage.shared
         ZStack(alignment: .top) {
-            Backdrop()
             HStack(spacing: 18) {
                 Image(systemName: "apple.logo").font(.system(size: 14)); Text("Finder").bold(); Text("File"); Text("Edit"); Text("View")
                 Spacer()
@@ -51,30 +49,47 @@ struct Scene: View {
             .font(.system(size: 13)).foregroundStyle(.white.opacity(0.92)).padding(.horizontal, 18).frame(height: 38)
             // The camera housing, which is there whether or not the app draws anything.
             UnevenRoundedRectangle(bottomLeadingRadius: 11, bottomTrailingRadius: 11, style: .continuous).fill(.black).frame(width: 200, height: 37)
+        }
+    }
+}
+
+struct Pointer: View {
+    var body: some View {
+        let s = Stage.shared
+        GeometryReader { _ in
+            Image(nsImage: NSCursor.arrow.image).scaleEffect(s.pressed ? 1.25 : 1.5, anchor: .topLeading)
+                .animation(.easeOut(duration: 0.1), value: s.pressed).offset(x: s.cursor.x - 4, y: s.cursor.y - 4)
+        }
+    }
+}
+
+struct Scene: View {
+    var body: some View {
+        let s = Stage.shared
+        ZStack(alignment: .top) {
+            Backdrop()
+            MenuBar()
             IslandRoot()
             Caption()
-            if s.seen { GeometryReader { _ in
-                Image(nsImage: NSCursor.arrow.image).scaleEffect(s.pressed ? 1.25 : 1.5, anchor: .topLeading)
-                    .animation(.easeOut(duration: 0.1), value: s.pressed).offset(x: s.cursor.x - 4, y: s.cursor.y - 4)
-            } }
+            if s.seen { Pointer() }
         }
         .environment(\.colorScheme, .dark)
     }
 }
 
 @MainActor final class Camera {
-    let size: CGSize, window: NSWindow, grab: Grab
+    let size: CGSize, axis: Double, top: Double, window: NSWindow, grab: Grab   // the notch is at axis, top
     var events: [(Double, @MainActor () -> Void)] = [], path: [(Double, CGPoint)] = [], frames: [(Double, CGImage)] = []
-    init(_ size: CGSize) {
-        self.size = size
+    init(_ size: CGSize, axis: Double? = nil, top: Double = 0, view: AnyView = AnyView(Scene())) {
+        self.size = size; self.axis = axis ?? size.width / 2; self.top = top
         grab = unsafeBitCast(dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGWindowListCreateImage"), to: Grab.self)
         window = NSWindow(contentRect: CGRect(origin: CGPoint(x: -6000, y: -6000), size: size), styleMask: [.borderless], backing: .buffered, defer: false)
-        window.contentView = NSHostingView(rootView: Scene().frame(width: size.width, height: size.height))
+        window.contentView = NSHostingView(rootView: view.frame(width: size.width, height: size.height))
         window.orderFrontRegardless()
     }
     func wait(_ s: Double) { RunLoop.main.run(until: Date().addingTimeInterval(s)) }
     func at(_ t: Double, _ run: @escaping @MainActor () -> Void) { events.append((t, run)) }
-    func move(_ t: Double, _ x: Double, _ y: Double) { path.append((t, CGPoint(x: size.width / 2 + x, y: y))) }
+    func move(_ t: Double, _ x: Double, _ y: Double) { path.append((t, CGPoint(x: axis + x, y: top + y))) }
     func click(_ t: Double, _ run: @escaping @MainActor () -> Void) { at(t - 0.08) { Stage.shared.pressed = true }; at(t, run); at(t + 0.1) { Stage.shared.pressed = false } }
     func spot(_ t: Double) -> CGPoint {
         guard let i = path.firstIndex(where: { $0.0 > t }) else { return path.last!.1 }
@@ -83,9 +98,10 @@ struct Scene: View {
         return CGPoint(x: a.1.x + (b.1.x - a.1.x) * k, y: a.1.y + (b.1.y - a.1.y) * k)
     }
     /// What the app's own pointer tracking does, without a real pointer.
-    func point(_ p: CGPoint, shaking: Bool) {
-        let m = IslandModel.shared, dx = p.x - size.width / 2, w = m.targetSize
-        Stage.shared.cursor = p
+    func point(_ at: CGPoint, shaking: Bool) {
+        let p = CGPoint(x: at.x, y: at.y - top)
+        let m = IslandModel.shared, dx = p.x - axis, w = m.targetSize
+        Stage.shared.cursor = at
         if m.mode == .expanded, m.theme == .lens, m.native, (50...160).contains(p.y) {   // hover, by hand
             let n = m.tabs.count, step = min(108, 516 / Double(n)), i = Int((dx / step + Double(n - 1) / 2).rounded())
             if m.tabs.indices.contains(i), ThemeState.shared.over != m.tabs[i] { ThemeState.shared.over = m.tabs[i]; if m.theme.draws(m.tabs[i]) { m.tab = m.tabs[i] } }
@@ -156,6 +172,8 @@ MainActor.assumeIsolated {
     @MainActor func open() { m.mode = .expanded; if m.theme == .line { LineModel.shared.refresh() } }
     @MainActor func close() { m.mode = .compact; m.hovering = false; m.themed(); ThemeState.shared.closed() }
 
+    if what.hasPrefix("android-") { phoneClip(what, out: out, open: open, close: close); return }
+
     if what == "stills" {
         let c = Camera(CGSize(width: 720, height: 330)), s = Stage.shared; s.seen = false
         let files = ["Holiday.heic", "Invoice.pdf", "Notes.md"].map { URL(fileURLWithPath: tmp + "/" + $0) }
@@ -186,7 +204,7 @@ MainActor.assumeIsolated {
         // In from the side, a look round, a click.
         c.move(0, 300, 330); c.move(0.25, 300, 330); c.move(0.95, 50, 26); c.move(1.35, -60, 30); c.move(1.9, 10, 60); c.click(2.1) { open() }
         c.at(length - 0.75) { close() }
-        @MainActor func leave(_ from: Double) { c.move(from, c.path.last!.1.x - 380, c.path.last!.1.y); c.move(length - 0.6, 300, 330) }
+        @MainActor func leave(_ from: Double) { c.move(from, c.path.last!.1.x - c.axis, c.path.last!.1.y); c.move(length - 0.6, 300, 330) }
         @MainActor func pick(_ t: Double, _ tab: IslandTab) { c.click(t) { m.pick(tab) } }
         switch theme {
         case .classic: c.move(2.6, 10, 60); c.move(3.0, -117, 58); c.click(3.15) { m.select(.clips) }; c.move(3.8, -117, 58); c.move(4.05, -72, 58); c.click(4.2) { m.select(.today) }; c.move(4.8, -72, 58); c.move(5.05, -44, 58); c.click(5.2) { m.select(.focus) }; leave(5.8)

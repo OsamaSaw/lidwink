@@ -124,12 +124,51 @@ That's it. Look at the top of your screen and point at the notch.
 
 ### Connect your phone
 
-1. Install the free [KDE Connect](https://kdeconnect.kde.org) app on your Android phone, Linux or Windows computer. Another Mac only needs Lidwink.
-2. Put both on the same Wi-Fi.
-3. Open the **Nearby** tab, turn it on, and press **Pair**. Check that both screens show the same code.
+Copy on one, paste on the other, and send files both ways. It works with the free [KDE Connect](https://kdeconnect.kde.org) app, over your own Wi-Fi, with no account.
 
-What you copy on the Mac is now on your phone. To send a file, drag it onto the notch. Android doesn't let apps watch the clipboard, so from
-the phone use **Share › KDE Connect** or **Send Clipboard**.
+**Pair them once**
+
+<img src="docs/images/android-pair.webp" width="960" alt="On the Mac, the Nearby tab is turned on and finds the phone. Pair is pressed, the same code shows on both screens, and Accept is tapped on the phone.">
+
+1. On the phone, install **KDE Connect** from [Google Play](https://play.google.com/store/apps/details?id=org.kde.kdeconnect_tp) or [F-Droid](https://f-droid.org/packages/org.kde.kdeconnect_tp/) and open it. Allow notifications, and nearby devices if it asks.
+2. Put the phone and the Mac on the same Wi-Fi.
+3. On the Mac, open the **Nearby** tab and press **Turn On**. If macOS asks about devices on your local network, allow it.
+4. Your phone appears. Press **Pair**, check that both screens show the same code, and tap **Accept** on the phone.
+
+From then on they connect by themselves whenever they're on the same Wi-Fi.
+
+**From the Mac to the phone**
+
+<img src="docs/images/android-from-mac.webp" width="960" alt="A line is copied on the Mac and pasted into a message on the phone. Then a PDF is dragged onto the notch, dropped on the phone's name, and arrives on the phone.">
+
+- **Text and links:** copy on the Mac, then paste on the phone. There's nothing to press in between.
+- **Files:** drag them onto the notch and drop them on your phone's name. They land in the phone's Downloads.
+- **Something you copied earlier:** open the **Clipboard** tab, point at it and press the paper plane.
+
+**From the phone to the Mac**
+
+<img src="docs/images/android-to-mac.webp" width="960" alt="A photo is shared from the phone with Send to Device. The edge of the notch lights up and the photo is listed in the Nearby tab. Then Send clipboard is tapped on the phone, and the text is in the Mac's Clipboard tab.">
+
+- **Photos, files and links:** press **Share**, choose KDE Connect's **Send to Device**, then your Mac. The notch lights up. Files land in Downloads, and links and text are ready to paste.
+- **Copied text:** Android doesn't let apps watch the clipboard, so it takes one tap: **Send Clipboard** in KDE Connect's notification.
+- **Make that quicker:** pull down Quick Settings, press edit, and add the **Send clipboard** tile.
+
+<sub>The phone in these clips is drawn to show the steps, so yours will look a little different.</sub>
+
+<details>
+<summary><b>The phone doesn't show up, or stops connecting</b></summary>
+<br>
+
+- **Same network?** Guest and office Wi-Fi often keep devices apart. A home network or the phone's own hotspot works.
+- **Local network allowed?** On the Mac, check **System Settings › Privacy & Security › Local Network**.
+- **Is a VPN on?** Try with it off, on both sides.
+- **Keep both open while pairing:** the Nearby tab on the Mac, and KDE Connect on the phone. New devices are only let in while you're looking for them.
+- **It drops when the phone sleeps:** in Android's settings for KDE Connect, set battery use to **Unrestricted**.
+- **The code didn't match?** Decline and pair again.
+
+</details>
+
+**Other computers:** Linux and Windows use the same KDE Connect app and the same steps. Another Mac only needs Lidwink with the Nearby tab open.
 
 ### Shortcuts
 
