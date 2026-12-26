@@ -13,8 +13,13 @@ for scene in ${@:-hero classic daylight dial lens cards face ribbon line stills}
   if [[ $scene == stills ]]; then
     for f in "$WORK"/*.png; do cwebp -quiet -q 88 "$f" -o "docs/images/tab-${f:t:r}.webp"; done
   else
-    ARGS=(); while read -r f ms; do ARGS+=(-d $ms "$WORK/$scene/$f"); done < "$WORK/$scene/frames.txt"
-    img2webp -loop 0 -lossy -q 72 -m 4 $ARGS -o "docs/images/$scene.webp"
+    # The loop starts on something worth seeing, for readers who only get its first frame.
+    case $scene in hero) at=1.7;; ribbon) at=3.9;; line) at=2.75;; *) at=2.9;; esac
+    awk -v at=$at '{ f[NR] = $1; d[NR] = $2; if (!k && t >= at * 1000) k = NR; t += $2 }
+      END { for (i = 0; i < NR; i++) { j = (k - 1 + i) % NR + 1; print f[j], d[j] } }' "$WORK/$scene/frames.txt" > "$WORK/order"
+    ARGS=(); while read -r f ms; do ARGS+=(-d $ms "$WORK/$scene/$f"); done < "$WORK/order"
+    # Frequent whole frames, or traces of the closed island stay behind.
+    img2webp -loop 0 -lossy -q 80 -m 4 -kmin 6 -kmax 13 $ARGS -o "docs/images/$scene.webp"
   fi
 done
 ls -lh docs/images

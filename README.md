@@ -39,20 +39,20 @@ Switch any time from the menu bar icon › **Theme**.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/daylight.webp" alt="Daylight: dragging the sun along its arc, back to a copied link and ahead to sunset"><br><b>Daylight</b><br>Your day under the sky at this hour. Drag the sun back to something you copied, or ahead to your next meeting.</td>
-    <td width="50%"><img src="docs/images/dial.webp" alt="Dial: a metal knob turning from music to clipboard, phone, calendar and focus"><br><b>Dial</b><br>A machined metal knob. Turn it, scroll it, or click a name.</td>
+    <td valign="top" width="50%"><img src="docs/images/daylight.webp" alt="Daylight: dragging the sun along its arc, back to a copied link and ahead to sunset"><br><b>Daylight</b><br>Your day under the sky at this hour. Drag the sun back to something you copied, or ahead to your next meeting.</td>
+    <td valign="top" width="50%"><img src="docs/images/dial.webp" alt="Dial: a metal knob turning from music to clipboard, phone, calendar and focus"><br><b>Dial</b><br>A machined metal knob. Turn it, scroll it, or click a name.</td>
   </tr>
   <tr>
-    <td><img src="docs/images/cards.webp" alt="Cards: coloured cards peek out of the notch, then fan out and lean toward the pointer"><br><b>Cards</b><br>They peek out of the notch like from a wallet, fan out when you click, and lean toward the pointer.</td>
-    <td><img src="docs/images/ribbon.webp" alt="Ribbon: four coloured blocks side by side, the clicked one grows"><br><b>Ribbon</b><br>Music, copies, devices and your day side by side, in colour. Click one and it grows.</td>
+    <td valign="top"><img src="docs/images/cards.webp" alt="Cards: coloured cards peek out of the notch, then fan out and lean toward the pointer"><br><b>Cards</b><br>They peek out of the notch like from a wallet, fan out when you click, and lean toward the pointer.</td>
+    <td valign="top"><img src="docs/images/ribbon.webp" alt="Ribbon: four coloured blocks side by side, the clicked one grows"><br><b>Ribbon</b><br>Music, copies, devices and your day side by side, in colour. Click one and it grows.</td>
   </tr>
   <tr>
-    <td><img src="docs/images/face.webp" alt="Face: two big eyes above a pink mouth that shows music, copies and meetings"><br><b>Face</b><br>Two big eyes, and a mouth that tells you what's going on.</td>
-    <td><img src="docs/images/line.webp" alt="Line: typing focus 40 offers to start a 40 minute focus session"><br><b>Line</b><br>Type to find a copy, or say what to do: <i>focus 40</i>, <i>send clipboard</i>, <i>next song</i>.</td>
+    <td valign="top"><img src="docs/images/face.webp" alt="Face: two big eyes above a pink mouth that shows music, copies and meetings"><br><b>Face</b><br>Two big eyes, and a mouth that tells you what's going on.</td>
+    <td valign="top"><img src="docs/images/line.webp" alt="Line: typing focus 40 offers to start a 40 minute focus session"><br><b>Line</b><br>Type to find a copy, or say what to do: <i>focus 40</i>, <i>send clipboard</i>, <i>next song</i>.</td>
   </tr>
   <tr>
-    <td><img src="docs/images/lens.webp" alt="Lens: a glass lens slides along a row of icons and describes each one"><br><b>Lens</b><br>A glass lens follows your pointer and says the one thing worth knowing about each icon.</td>
-    <td><img src="docs/images/classic.webp" alt="Classic: the eyes peek out, then a black island opens with tabs for music, clipboard, calendar and focus"><br><b>Classic</b><br>Black, with a row of tabs. In three styles: flush with the notch, Liquid Glass, or a floating capsule.</td>
+    <td valign="top"><img src="docs/images/lens.webp" alt="Lens: a glass lens slides along a row of icons and describes each one"><br><b>Lens</b><br>A glass lens follows your pointer and says the one thing worth knowing about each icon.</td>
+    <td valign="top"><img src="docs/images/classic.webp" alt="Classic: the eyes peek out, then a black island opens with tabs for music, clipboard, calendar and focus"><br><b>Classic</b><br>Black, with a row of tabs. In three styles: flush with the notch, Liquid Glass, or a floating capsule.</td>
   </tr>
 </table>
 
@@ -62,14 +62,14 @@ Whichever you pick, the same row of icons sits beside the notch, so every featur
 
 <table>
   <tr>
-    <td width="33%"><img src="docs/images/tab-media.webp" alt="Now Playing with artwork, progress and controls"><br><b>Now Playing</b><br>Spotify, Music, or a tab in your browser. Scrub, skip, set the volume and pick the speaker.</td>
-    <td width="33%"><img src="docs/images/tab-clips.webp" alt="Clipboard with a text, a link, a colour and a command"><br><b>Clipboard</b><br>Everything you copied in the last day or week. Click to copy again, drag it out, or press ⌃⌥V to search.</td>
-    <td width="33%"><img src="docs/images/tab-link.webp" alt="Nearby with a phone, a PC and a MacBook connected"><br><b>Nearby</b><br>Your phone and computers. Share the clipboard, links and files both ways.</td>
+    <td valign="top" width="33%"><img src="docs/images/tab-media.webp" alt="Now Playing with artwork, progress and controls"><br><b>Now Playing</b><br>Spotify, Music, or a tab in your browser. Scrub, skip, set the volume and pick the speaker.</td>
+    <td valign="top" width="33%"><img src="docs/images/tab-clips.webp" alt="Clipboard with a text, a link, a colour and a command"><br><b>Clipboard</b><br>Everything you copied in the last day or week. Click to copy again, drag it out, or press ⌃⌥V to search.</td>
+    <td valign="top" width="33%"><img src="docs/images/tab-link.webp" alt="Nearby with a phone, a PC and a MacBook connected"><br><b>Nearby</b><br>Your phone and computers. Share the clipboard, links and files both ways.</td>
   </tr>
   <tr>
-    <td><img src="docs/images/tab-today.webp" alt="Today with the next meeting and an alarm"><br><b>Today</b><br>Your next meeting with a countdown and a <b>Join</b> button, plus alarms.</td>
-    <td><img src="docs/images/tab-focus.webp" alt="Focus with session lengths"><br><b>Focus</b><br>A timer that stays beside the notch, and can keep your Mac awake.</td>
-    <td><img src="docs/images/tab-shelf.webp" alt="Shelf holding three files"><br><b>Shelf</b><br>Drop files on the notch and pick them up anywhere. The originals never move.</td>
+    <td valign="top"><img src="docs/images/tab-today.webp" alt="Today with the next meeting and an alarm"><br><b>Today</b><br>Your next meeting with a countdown and a <b>Join</b> button, plus alarms.</td>
+    <td valign="top"><img src="docs/images/tab-focus.webp" alt="Focus with session lengths"><br><b>Focus</b><br>A timer that stays beside the notch, and can keep your Mac awake.</td>
+    <td valign="top"><img src="docs/images/tab-shelf.webp" alt="Shelf holding three files"><br><b>Shelf</b><br>Drop files on the notch and pick them up anywhere. The originals never move.</td>
   </tr>
 </table>
 
