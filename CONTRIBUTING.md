@@ -32,7 +32,7 @@ Name one to redo just that: `./scripts/pictures.sh dial`. `swift scripts/icon.sw
 ## Signing
 
 `build.sh` uses `LIDWINK_SIGN_IDENTITY` when set, then a certificate named "Lidwink Self-Signed" if your keychain has one, and otherwise signs ad hoc.
-Set `LIDWINK_NOTARY_PROFILE` as well to notarise the disk image.
+Set `LIDWINK_NOTARY_PROFILE` as well (a profile saved with `xcrun notarytool store-credentials`) to notarise the app and the disk image.
 
 ## Source map
 

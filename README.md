@@ -85,34 +85,33 @@ And more, there when you want it:
 
 ## Set it up
 
-You need a Mac on **macOS 14 or later**, and **Xcode 26** or its Command Line Tools (`xcode-select --install`).
-You build Lidwink yourself, so what you run is exactly the code you see here.
+You need a Mac on **macOS 14 or later**, Apple silicon or Intel.
 
-**1. Get it**
+1. **[Download Lidwink](https://github.com/OsamaSaw/lidwink/releases/latest/download/Lidwink.dmg)** and open it.
+2. Drag **Lidwink** into **Applications**, then open it from there.
+
+That's it. Look at the top of your screen and point at the notch.
+
+The download is signed and checked by Apple, so it opens without a warning. New versions appear on the
+[Releases](https://github.com/OsamaSaw/lidwink/releases) page.
+
+<details>
+<summary><b>Prefer to build it yourself?</b></summary>
+
+You need **Xcode 26** or its Command Line Tools (`xcode-select --install`). It takes a few minutes.
 
 ```sh
 git clone --recurse-submodules https://github.com/OsamaSaw/lidwink.git
 cd lidwink
-```
-
-**2. Build it** (a few minutes)
-
-```sh
 NO_DMG=1 ./scripts/build.sh
-```
-
-**3. Install and open it**
-
-```sh
 ditto build/Lidwink.app /Applications/Lidwink.app
 open /Applications/Lidwink.app
 ```
 
-That's it. Look at the top of your screen and point at the notch.
+Have an Apple developer certificate? Build with `LIDWINK_SIGN_IDENTITY="Developer ID Application: …"` and macOS remembers
+the permissions you gave when you rebuild. Without one, it may ask again after each build.
 
-> [!TIP]
-> Have an Apple developer certificate? Build with `LIDWINK_SIGN_IDENTITY="Developer ID Application: …"` and macOS remembers
-> the permissions you gave when you rebuild. Without one, it may ask again after each build.
+</details>
 
 ### Your first two minutes
 
@@ -236,7 +235,7 @@ Your music, calendar, copies, files and devices stay on your Mac.
 
 ## Good to know
 
-- There's no ready-made download yet, and no automatic updates. To update, run `git pull --recurse-submodules` and build again.
+- There are no automatic updates yet. To update, download the new version and replace the old one, or run `git pull --recurse-submodules` and build again.
 - Now Playing, the lock screen card and the Desktops grid rely on private parts of macOS, so a macOS update could break them.
 - Nearby needs KDE Connect with protocol 8, which is any recent version.
 - Drop to a Windows PC has been tested against a simulated PC, not a real one yet. [Details](docs/DROP.md).

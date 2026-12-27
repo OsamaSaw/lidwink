@@ -92,6 +92,26 @@ else
 fi
 codesign -v --deep "$APP"
 
+# notarytool can exit 0 for a rejected upload, so read the verdict and show Apple's log.
+notarize() {
+  local out id
+  out="$(xcrun notarytool submit "$1" --keychain-profile "$LIDWINK_NOTARY_PROFILE" --wait 2>&1)" || { echo "$out"; exit 1; }
+  echo "$out"
+  if ! grep -q "status: Accepted" <<< "$out"; then
+    id="$(awk '/ id:/{print $2; exit}' <<< "$out")"
+    xcrun notarytool log "$id" --keychain-profile "$LIDWINK_NOTARY_PROFILE"
+    exit 1
+  fi
+}
+
+if [[ -n "${LIDWINK_NOTARY_PROFILE:-}" ]]; then
+  [[ -n "${LIDWINK_SIGN_IDENTITY:-}" ]] || { echo "Notarising needs LIDWINK_SIGN_IDENTITY too."; exit 1; }
+  echo "==> Notarising the app"
+  ditto -c -k --keepParent "$APP" "$BUILD/Lidwink.zip"
+  notarize "$BUILD/Lidwink.zip"
+  xcrun stapler staple "$APP"   # so it opens offline once it's out of the disk image
+fi
+
 if [[ -n "${NO_DMG:-}" ]]; then echo "==> Done: $APP"; exit 0; fi
 
 echo "==> Building DMG"
@@ -99,7 +119,7 @@ DIST="$ROOT/dist"
 STAGE="$DIST/stage"
 rm -rf "$DIST"
 mkdir -p "$STAGE"
-cp -R "$APP" "$STAGE/Lidwink.app"
+ditto "$APP" "$STAGE/Lidwink.app"
 ln -sfn /Applications "$STAGE/Applications"
 cp "$ROOT/docs/GETTING-STARTED.md" "$STAGE/Getting Started.md"
 hdiutil create -ov -volname "Lidwink" \
@@ -108,8 +128,12 @@ hdiutil create -ov -volname "Lidwink" \
   "$ROOT/Lidwink.dmg"
 rm -rf "$STAGE"
 
+if [[ -n "${LIDWINK_SIGN_IDENTITY:-}" ]]; then
+  codesign --force --sign "$LIDWINK_SIGN_IDENTITY" --timestamp "$ROOT/Lidwink.dmg"
+fi
 if [[ -n "${LIDWINK_NOTARY_PROFILE:-}" ]]; then
-  xcrun notarytool submit "$ROOT/Lidwink.dmg" --keychain-profile "$LIDWINK_NOTARY_PROFILE" --wait
+  echo "==> Notarising the disk image"
+  notarize "$ROOT/Lidwink.dmg"
   xcrun stapler staple "$ROOT/Lidwink.dmg"
 fi
 

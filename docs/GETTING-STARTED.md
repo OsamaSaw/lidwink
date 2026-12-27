@@ -1,7 +1,6 @@
 # Getting started with Lidwink
 
 1. Drag **Lidwink** into **Applications** and open it.
-   If macOS stops it, open **System Settings › Privacy & Security** and choose **Open Anyway**.
 2. Point at the notch, or the middle of the menu bar on a Mac without one. Click to open it.
 
 **Try these**

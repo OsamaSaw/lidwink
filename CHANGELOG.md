@@ -23,7 +23,7 @@ The first Lidwink.
 - Eyes peek out under the notch, follow the pointer, blink, bob to music and get dizzy when you shake the pointer.
 
 **Security and privacy**
-- No usage counting. The updater is off until there are signed releases.
+- No usage counting. The updater is off for now, so new versions are installed by hand.
 - Developer URLs, which could send and write files, exist only in debug builds.
 - `lidwink://drop` asks before adding files. Drop is off until you turn it on.
 - Copied links load a preview only when you click, unless you choose otherwise.
@@ -31,4 +31,5 @@ The first Lidwink.
 - Undo passes file names to AppleScript safely; malformed lengths from a receiver can't crash the app.
 
 **Build**
+- Signed builds may ask for your calendar; before, macOS refused without asking.
 - No CMake needed, and App Intents work with Xcode 26.5.
