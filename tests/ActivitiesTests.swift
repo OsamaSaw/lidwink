@@ -9,6 +9,9 @@ func check(_ condition: Bool, _ message: String) {
 
 @MainActor
 func runTests() {
+    // An interrupted run may have left another theme behind in this program's settings.
+    IslandModel.shared.setTheme(.classic); IslandModel.shared.setStyle(.notch)
+
     // Focus timer
     let model = Activities.shared
     model.reset()
